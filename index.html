@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mubina</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #1e293b; padding: 16px 20px; border-bottom: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.25rem; font-weight: 700; color: #38bdf8; }
+    .badge { font-size: 0.75rem; background: #0284c7; color: #fff; padding: 4px 10px; border-radius: 999px; }
+    main { flex: 1; padding: 20px; max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; }
+    .card h2 { font-size: 1rem; margin-bottom: 8px; color: #e2e8f0; }
+    .card p { font-size: 0.92rem; color: #94a3b8; line-height: 1.5; }
+    .chat-box { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+    .msg { padding: 12px 14px; border-radius: 12px; font-size: 0.92rem; line-height: 1.45; max-width: 85%; }
+    .msg.bot { background: #334155; color: #f1f5f9; align-self: flex-start; }
+    .msg.user { background: #0284c7; color: #ffffff; align-self: flex-end; }
+    .input-row { display: flex; gap: 10px; margin-top: auto; }
+    input { flex: 1; background: #1e293b; border: 1px solid #475569; color: #f8fafc; padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; outline: none; }
+    input:focus { border-color: #38bdf8; }
+    button { background: #0284c7; color: #fff; border: none; padding: 0 18px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+    button:active { background: #0369a1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mubina</h1>
+    <span class="badge">Android</span>
+  </header>
+  <main>
+    <div class="card">
+      <h2>Xush kelibsiz, Saidbek!</h2>
+      <p>Mubina ilovasi muvaffaqiyatli ishga tushdi. Quyida xabar yozib ko‘ring.</p>
+    </div>
+    <div class="chat-box" id="chat">
+      <div class="msg bot">Assalomu alaykum, Saidbek! Sizga qanday yordam bera olaman?</div>
+    </div>
+    <div class="input-row">
+      <input id="msgInput" type="text" placeholder="Xabar yozing..." autocomplete="off" />
+      <button id="sendBtn" type="button">Yuborish</button>
+    </div>
+  </main>
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("msgInput");
+    const btn = document.getElementById("sendBtn");
+
+    function addMsg(text, sender) {
+      const div = document.createElement("div");
+      div.className = "msg " + sender;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function sendMsg() {
+      const val = input.value.trim();
+      if (!val) return;
+      addMsg(val, "user");
+      input.value = "";
+      setTimeout(() => {
+        addMsg("Qabul qilindi: \"" + val + "\"", "bot");
+      }, 300);
+    }
+
+    btn.addEventListener("click", sendMsg);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMsg();
+    });
+  </script>
+</body>
+</html>
