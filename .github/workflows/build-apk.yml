@@ -152,8 +152,8 @@ jobs:
           org.gradle.jvmargs=-Xmx2048m
           EOF
 
-          gradle wrapper --gradle-version 8.4 --no-daemon
-          ./gradlew assembleDebug --no-daemon
+          gradle assembleDebug --no-daemon --stacktrace
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
