@@ -1,9 +1,9 @@
 name: Build Mubina APK
 
 on:
-  workflow_dispatch:
   push:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -17,98 +17,34 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Create Gradle project structure
+      - name: Install Android SDK & Build APK
         run: |
-          mkdir -p app/src/main/java/uz/mubina/app app/src/main/res/values app/src/main/assets
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y wget unzip
 
-          cat << 'EOF' > settings.gradle
-          rootProject.name = "Mubina"
-          include ':app'
-          EOF
+          SDK_ROOT="$HOME/android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
+          mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+          rm -f /tmp/cmdline-tools.zip
 
-          cat << 'EOF' > build.gradle
-          buildscript {
-            repositories {
-              google()
-              mavenCentral()
-            }
-            dependencies {
-              classpath 'com.android.tools.build:gradle:8.2.2'
-            }
-          }
-          allprojects {
-            repositories {
-              google()
-              mavenCentral()
-            }
-          }
-          EOF
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          export PATH="$PATH:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools"
 
-          cat << 'EOF' > gradle.properties
-          android.useAndroidX=true
-          EOF
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
-          cat << 'EOF' > app/build.gradle
-          plugins {
-            id 'com.android.application'
-          }
-          android {
-            namespace "uz.mubina.app"
-            compileSdk 34
+          mkdir -p app/src/main/assets
+          cp index.html app/src/main/assets/index.html
 
-            defaultConfig {
-              applicationId "uz.mubina.app"
-              minSdk 23
-              targetSdk 34
-              versionCode 1
-              versionName "1.0"
-            }
-
-            buildTypes {
-              release {
-                minifyEnabled false
-              }
-              debug {
-                minifyEnabled false
-              }
-            }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                  android:label="@string/app_name"
-                  android:usesCleartextTraffic="true">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/res/values/strings.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="app_name">Mubina</string>
-          </resources>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/uz/mubina/app/MainActivity.java
-          package uz.mubina.app;
+          mkdir -p app/src/main/java/com/example/mubina
+          cat << 'EOF' > app/src/main/java/com/example/mubina/MainActivity.java
+          package com.example.mubina;
 
           import android.app.Activity;
           import android.os.Bundle;
@@ -124,8 +60,6 @@ jobs:
                   WebSettings settings = webView.getSettings();
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
-                  settings.setAllowFileAccess(true);
-                  settings.setMediaPlaybackRequiresUserGesture(false);
                   webView.setWebViewClient(new WebViewClient());
                   webView.loadUrl("file:///android_asset/index.html");
                   setContentView(webView);
@@ -133,18 +67,87 @@ jobs:
           }
           EOF
 
-          cp index.html app/src/main/assets/index.html
-          [ -f manifest.json ] && cp manifest.json app/src/main/assets/manifest.json || true
-          [ -f sw.js ] && cp sw.js app/src/main/assets/sw.js || true
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.example.mubina">
 
-      - name: Generate Gradle Wrapper & Build Debug APK
-        run: |
-          gradle wrapper --gradle-version 8.2 --distribution-type bin --no-daemon
-          ./gradlew assembleDebug --no-daemon
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:label="Mubina"
+                  android:allowBackup="true"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.example.mubina'
+              compileSdk 33
+
+              defaultConfig {
+                  applicationId "com.example.mubina"
+                  minSdk 21
+                  targetSdk 33
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > build.gradle
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.1.4'
+              }
+          }
+
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
+
+          cat << 'EOF' > settings.gradle
+          rootProject.name = "Mubina"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Mubina-debug-APK
+          name: mubina-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           
